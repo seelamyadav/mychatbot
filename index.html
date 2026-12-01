@@ -1,0 +1,928 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Seerat Candles — Online Shop & AI Assistant</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            serif: ['Cormorant Garamond', 'serif'],
+          },
+          colors: {
+            cream: {
+              50: '#FDFBF7',
+              100: '#F8F3EA',
+              200: '#EFE6D5',
+              300: '#E2D3B8',
+            },
+            amberwax: {
+              500: '#B87D4B',
+              600: '#9A6336',
+              700: '#7C4D27',
+            },
+            charcoal: {
+              800: '#2C2825',
+              900: '#1D1A18',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    /* Custom scrollbar for warm aesthetic */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #F8F3EA;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #D6C5AB;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #B87D4B;
+    }
+    .typing-dot {
+      animation: typingBounce 1.4s infinite ease-in-out both;
+    }
+    .typing-dot:nth-child(1) { animation-delay: -0.32s; }
+    .typing-dot:nth-child(2) { animation-delay: -0.16s; }
+    @keyframes typingBounce {
+      0%, 80%, 100% { transform: scale(0); opacity: 0.4; }
+      40% { transform: scale(1); opacity: 1; }
+    }
+    /* Markdown-like formatting inside chat bubbles */
+    .chat-prose p { margin-bottom: 0.5rem; }
+    .chat-prose p:last-child { margin-bottom: 0; }
+    .chat-prose ul { list-style-type: disc; padding-left: 1.25rem; margin-bottom: 0.5rem; }
+    .chat-prose li { margin-bottom: 0.25rem; }
+    .chat-prose strong { font-weight: 600; color: #1D1A18; }
+    .chat-prose a { color: #9A6336; text-decoration: underline; font-weight: 500; }
+  </style>
+</head>
+<body class="bg-cream-50 text-charcoal-800 font-sans antialiased min-h-screen flex flex-col">
+
+  <!-- Top Storefront Banner -->
+  <header class="bg-white/90 backdrop-blur-md border-b border-cream-200 sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <!-- Candle Flame SVG Logo -->
+        <div class="w-9 h-9 rounded-full bg-cream-100 border border-cream-300 flex items-center justify-center text-amberwax-600 shadow-sm">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3c.132 0 .263 0 .393 0a7.5 7.5 0 0 0 7.92 12.446a9 9 0 1 1 -8.313 -12.454z" class="hidden"/>
+            <path d="M12 2C12 2 8 6.5 8 10.2C8 12.4 9.8 14 12 14C14.2 14 16 12.4 16 10.2C16 6.5 12 2 12 2Z" fill="#B87D4B" fill-opacity="0.2" stroke="#9A6336"/>
+            <rect x="8" y="15" width="8" height="7" rx="1.5" stroke="#2C2825"/>
+          </svg>
+        </div>
+        <div>
+          <span class="font-serif text-2xl font-semibold tracking-tight text-charcoal-900">Seerat Candles</span>
+          <span class="hidden sm:inline-block ml-2 text-xs uppercase tracking-widest text-amberwax-600 bg-cream-100 px-2 py-0.5 rounded-full border border-cream-200">Hand-Poured Studio</span>
+        </div>
+      </div>
+
+      <!-- Navigation & Knowledge Base Drawer Toggle -->
+      <div class="flex items-center gap-2 sm:gap-4">
+        <button onclick="switchTab('chat')" id="nav-chat-btn" class="px-3 py-2 rounded-xl text-sm font-medium bg-charcoal-900 text-white transition shadow-sm">
+          Assistant Chat
+        </button>
+        <button onclick="switchTab('catalog')" id="nav-catalog-btn" class="px-3 py-2 rounded-xl text-sm font-medium text-charcoal-800 hover:bg-cream-100 transition">
+          Store Catalog
+        </button>
+        <button onclick="toggleKnowledgeModal()" class="flex items-center gap-1.5 px-3 py-2 rounded-xl text-sm font-medium bg-cream-100 hover:bg-cream-200 text-amberwax-700 border border-cream-300 transition" title="Inspect or edit the verified store facts used by the AI">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+          </svg>
+          <span class="hidden md:inline">Store Knowledge</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6 flex flex-col lg:flex-row gap-6 overflow-hidden">
+
+    <!-- Left/Main Column: Chat Interface -->
+    <section id="chat-section" class="flex-1 flex flex-col bg-white rounded-3xl border border-cream-200 shadow-sm overflow-hidden h-[calc(100vh-7.5rem)] min-h-[540px]">
+      
+      <!-- Chat Header -->
+      <div class="px-5 py-4 bg-cream-100/70 border-b border-cream-200 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <div class="relative">
+            <div class="w-10 h-10 rounded-full bg-amberwax-600 text-white flex items-center justify-center font-serif text-lg font-bold shadow-sm">
+              S
+            </div>
+            <span class="absolute bottom-0 right-0 w-3 h-3 bg-emerald-500 border-2 border-white rounded-full"></span>
+          </div>
+          <div>
+            <h1 class="font-semibold text-charcoal-900 text-sm sm:text-base">Seerat Candles Shop Assistant</h1>
+            <p class="text-xs text-stone-500">Ask about scents, orders, store visits & care • Verified Store Truth</p>
+          </div>
+        </div>
+        <button onclick="resetConversation()" class="text-xs text-stone-500 hover:text-charcoal-900 px-2.5 py-1.5 rounded-lg hover:bg-cream-200/60 transition flex items-center gap-1" title="Start a fresh conversation">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+          </svg>
+          New Chat
+        </button>
+      </div>
+
+      <!-- Messages Feed -->
+      <div id="chat-messages" class="flex-1 overflow-y-auto p-4 sm:p-6 space-y-4 bg-cream-50/40">
+        <!-- Welcome message injected by JS -->
+      </div>
+
+      <!-- Quick Prompt Suggestions -->
+      <div id="quick-prompts" class="px-4 py-2.5 bg-white border-t border-cream-100 flex items-center gap-2 overflow-x-auto no-scrollbar">
+        <span class="text-xs text-stone-400 shrink-0 font-medium">Suggested:</span>
+        <button onclick="sendQuickPrompt('Help me choose a relaxing evening candle')" class="shrink-0 text-xs bg-cream-100 hover:bg-cream-200 text-charcoal-800 px-3 py-1.5 rounded-full border border-cream-200 transition">
+          🕯️ Choose a scent
+        </button>
+        <button onclick="sendQuickPrompt('I would like to place an order')" class="shrink-0 text-xs bg-cream-100 hover:bg-cream-200 text-charcoal-800 px-3 py-1.5 rounded-full border border-cream-200 transition">
+          🛍️ Place an order
+        </button>
+        <button onclick="sendQuickPrompt('Can I visit your physical store?')" class="shrink-0 text-xs bg-cream-100 hover:bg-cream-200 text-charcoal-800 px-3 py-1.5 rounded-full border border-cream-200 transition">
+          📍 Visit the store
+        </button>
+        <button onclick="sendQuickPrompt('Check status of my existing order')" class="shrink-0 text-xs bg-cream-100 hover:bg-cream-200 text-charcoal-800 px-3 py-1.5 rounded-full border border-cream-200 transition">
+          📦 Track an order
+        </button>
+        <button onclick="sendQuickPrompt('Speak to a human')" class="shrink-0 text-xs bg-cream-100 hover:bg-cream-200 text-charcoal-800 px-3 py-1.5 rounded-full border border-cream-200 transition">
+          👋 Human support
+        </button>
+      </div>
+
+      <!-- Message Input Form -->
+      <form id="chat-form" onsubmit="handleUserSubmit(event)" class="p-3 sm:p-4 bg-white border-t border-cream-200 flex items-end gap-2 sm:gap-3">
+        <div class="flex-1 relative">
+          <textarea
+            id="user-input"
+            rows="1"
+            placeholder="Ask about candles, scents, shipping, store visits..."
+            class="w-full resize-none rounded-2xl border border-cream-300 bg-cream-50/60 px-4 py-3 text-sm text-charcoal-900 placeholder-stone-400 focus:border-amberwax-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-amberwax-500/20 transition max-h-32"
+            onkeydown="handleTextareaKeydown(event)"
+          ></textarea>
+        </div>
+        <button
+          type="submit"
+          id="send-btn"
+          class="p-3 rounded-2xl bg-charcoal-900 hover:bg-amberwax-700 disabled:opacity-50 disabled:cursor-not-allowed text-white transition shadow-sm flex items-center justify-center shrink-0"
+          aria-label="Send message"
+        >
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" />
+          </svg>
+        </button>
+      </form>
+    </section>
+
+    <!-- Right Column: Live Storefront & Interactive Context Panel -->
+    <aside id="catalog-section" class="hidden lg:flex lg:w-[410px] xl:w-[450px] flex-col gap-4 h-[calc(100vh-7.5rem)] overflow-y-auto pr-1">
+      
+      <!-- Storefront Mini-Catalog Card -->
+      <div class="bg-white rounded-3xl border border-cream-200 p-5 shadow-sm">
+        <div class="flex items-center justify-between mb-3">
+          <div>
+            <h2 class="font-serif text-xl font-semibold text-charcoal-900">Current Catalog</h2>
+            <p class="text-xs text-stone-500">Live source of truth for recommendations</p>
+          </div>
+          <span id="integration-badge" class="text-[11px] font-medium px-2.5 py-1 rounded-full bg-amber-50 text-amber-800 border border-amber-200">
+            Request Mode
+          </span>
+        </div>
+
+        <div id="catalog-list" class="space-y-3 mt-4">
+          <!-- Populated dynamically from STORE_KNOWLEDGE -->
+        </div>
+      </div>
+
+      <!-- Store Info & Live Systems Status Card -->
+      <div class="bg-white rounded-3xl border border-cream-200 p-5 shadow-sm space-y-4">
+        <div class="flex items-center justify-between">
+          <h3 class="font-serif text-lg font-semibold text-charcoal-900">Studio & Policies</h3>
+          <button onclick="toggleKnowledgeModal()" class="text-xs text-amberwax-600 hover:underline font-medium">
+            Edit Truth Data
+          </button>
+        </div>
+        
+        <div id="store-summary-box" class="text-xs text-stone-600 space-y-2.5 bg-cream-50 p-3.5 rounded-2xl border border-cream-200">
+          <!-- Populated dynamically -->
+        </div>
+
+        <!-- Recorded Requests / Bookings Log (Demonstrates safe request capture vs confirmed orders) -->
+        <div id="activity-log-container" class="hidden pt-2 border-t border-cream-200">
+          <h4 class="text-xs font-semibold uppercase tracking-wider text-stone-500 mb-2">Captured Session Records</h4>
+          <div id="activity-log" class="space-y-2 text-xs"></div>
+        </div>
+      </div>
+    </aside>
+
+  </main>
+
+  <!-- Knowledge Base & Store Truth Editor Modal -->
+  <div id="knowledge-modal" class="fixed inset-0 bg-charcoal-900/50 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-3xl w-full max-h-[90vh] flex flex-col shadow-2xl border border-cream-200 overflow-hidden">
+      <div class="px-6 py-4 bg-cream-100 border-b border-cream-200 flex items-center justify-between">
+        <div>
+          <h2 class="font-serif text-2xl font-semibold text-charcoal-900">Seerat Candles — Verified Knowledge Source</h2>
+          <p class="text-xs text-stone-600">The assistant strictly uses this data and will refuse to guess missing prices, stock, or policies.</p>
+        </div>
+        <button onclick="toggleKnowledgeModal()" class="p-2 rounded-xl hover:bg-cream-200 text-stone-600">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="p-6 overflow-y-auto space-y-5 text-sm">
+        <!-- Integration Mode Toggles -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-cream-50 p-4 rounded-2xl border border-cream-200">
+          <label class="flex items-start gap-3 cursor-pointer">
+            <input type="checkbox" id="toggle-checkout-api" class="mt-1 rounded text-amberwax-600 focus:ring-amberwax-500">
+            <div>
+              <span class="font-medium text-charcoal-900 block">Simulate Direct Checkout API</span>
+              <span class="text-xs text-stone-500">When off, chatbot collects order requests for staff confirmation instead of claiming an order is placed.</span>
+            </div>
+          </label>
+          <label class="flex items-start gap-3 cursor-pointer">
+            <input type="checkbox" id="toggle-booking-api" class="mt-1 rounded text-amberwax-600 focus:ring-amberwax-500">
+            <div>
+              <span class="font-medium text-charcoal-900 block">Simulate Booking Calendar API</span>
+              <span class="text-xs text-stone-500">When off, chatbot shares store hours & contact info instead of claiming a visit is booked.</span>
+            </div>
+          </label>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold uppercase tracking-wider text-stone-500 mb-2">
+            Storefront Catalog, Policies & Studio Facts (JSON Source of Truth)
+          </label>
+          <textarea id="knowledge-json-editor" rows="14" class="w-full font-mono text-xs bg-charcoal-900 text-cream-100 p-4 rounded-2xl border border-stone-700 focus:outline-none focus:ring-2 focus:ring-amberwax-500"></textarea>
+          <p id="json-error-msg" class="text-xs text-red-600 mt-1.5 hidden"></p>
+        </div>
+      </div>
+
+      <div class="px-6 py-4 bg-cream-50 border-t border-cream-200 flex flex-wrap items-center justify-between gap-3">
+        <button onclick="restoreDefaultKnowledge()" class="px-4 py-2 rounded-xl text-xs font-medium text-stone-600 hover:bg-cream-200 transition">
+          Reset to Default Store Data
+        </button>
+        <div class="flex items-center gap-2">
+          <button onclick="toggleKnowledgeModal()" class="px-4 py-2 rounded-xl text-xs font-medium text-stone-700 hover:bg-cream-200 transition">
+            Cancel
+          </button>
+          <button onclick="saveKnowledgeChanges()" class="px-5 py-2 rounded-xl text-xs font-medium bg-charcoal-900 hover:bg-amberwax-700 text-white transition shadow-sm">
+            Save & Update Assistant
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast-box" class="fixed bottom-5 right-5 z-50 hidden bg-charcoal-900 text-white text-xs px-4 py-3 rounded-2xl shadow-lg border border-stone-700 flex items-center gap-2">
+    <span id="toast-text">Updated</span>
+  </div>
+
+  <script>
+    /**
+     * ============================================================================
+     * SEERAT CANDLES — VERIFIED STORE KNOWLEDGE BASE (SOURCE OF TRUTH)
+     * ============================================================================
+     * The chatbot strictly grounds its answers in this structure.
+     * Note: One product intentionally omits price/stock to demonstrate how the bot
+     * safely declines guessing and offers to check with the shop.
+     */
+    const DEFAULT_STORE_KNOWLEDGE = {
+      businessName: "Seerat Candles",
+      tagline: "Small-batch hand-poured botanical soy and coconut-wax candles.",
+      websiteUrl: "https://seeratcandles.example.com",
+      integrations: {
+        checkoutConnected: false,
+        bookingCalendarConnected: false,
+        orderLookupConnected: false
+      },
+      storeInfo: {
+        inPersonVisitsOffered: true,
+        address: "14B Mehrauli Heritage Lane, Studio 3, New Delhi 110030",
+        mapLink: "https://maps.google.com/?q=Mehrauli+New+Delhi",
+        openingHours: "Tuesday – Sunday, 11:00 AM – 7:00 PM (Closed Mondays)",
+        accessibility: "Ground-floor studio with step-free entrance and seating available.",
+        visitRequirements: "Walk-ins welcome during opening hours; groups of 4 or more should contact the studio ahead of time.",
+        verifiedContact: {
+          email: "care@seeratcandles.example.com",
+          phoneOrWhatsApp: "+91-98100-55432",
+          contactPageUrl: "https://seeratcandles.example.com/contact"
+        }
+      },
+      catalog: [
+        {
+          id: "sc-01",
+          name: "Saffron & Smoked Oud",
+          scentNotes: "Kashmiri saffron, aged oud, warm amber, cedarwood",
+          category: "Warm & Woody",
+          material: "100% natural soy-coconut wax blend, braided cotton wick",
+          color: "Warm Ivory in Amber Apothecary Jar",
+          variants: [
+            { size: "180g (6.3 oz)", burnTime: "40–45 hours", price: "₹1,250", inStock: true },
+            { size: "320g (11.3 oz)", burnTime: "70–75 hours", price: "₹1,950", inStock: true }
+          ],
+          description: "Rich, evening-ready fragrance crafted for cozy living spaces and festive gifting.",
+          careInstructions: "Trim wick to 5mm before each burn. Allow wax pool to reach jar edges on first burn (2–3 hours) to prevent tunneling.",
+          productUrl: "https://seeratcandles.example.com/products/saffron-smoked-oud"
+        },
+        {
+          id: "sc-02",
+          name: "Mogra & White Tea",
+          scentNotes: "Night-blooming Indian jasmine (mogra), delicate white tea, bergamot",
+          category: "Floral & Fresh",
+          material: "100% pure soy wax, lead-free cotton wick",
+          color: "Cream White in Frosted Glass Vessel",
+          variants: [
+            { size: "180g (6.3 oz)", burnTime: "40–45 hours", price: "₹1,150", inStock: true },
+            { size: "320g (11.3 oz)", burnTime: "70–75 hours", price: "₹1,800", inStock: false }
+          ],
+          description: "A serene, uplifting floral blend ideal for mornings, reading nooks, and calm relaxation.",
+          careInstructions: "Trim wick to 5mm before lighting. Do not burn for more than 4 hours at a time.",
+          productUrl: "https://seeratcandles.example.com/products/mogra-white-tea"
+        },
+        {
+          id: "sc-03",
+          name: "Cardamom Chai & Vanilla Bean",
+          scentNotes: "Crushed green cardamom, Assam black tea, Madagascar vanilla, cinnamon bark",
+          category: "Spiced & Gourmand",
+          material: "Soy-coconut wax blend, crackling wooden wick",
+          color: "Spiced Latte in Ceramic Tumbler",
+          variants: [
+            { size: "220g (7.7 oz)", burnTime: "50–55 hours", price: "₹1,450", inStock: true }
+          ],
+          description: "Comforting, bakery-warm spice with a gentle fireplace crackle from its sustainable wooden wick.",
+          careInstructions: "Gently pinch off charred wood tip before relighting. Keep away from drafts.",
+          productUrl: "https://seeratcandles.example.com/products/cardamom-chai-vanilla"
+        },
+        {
+          id: "sc-04",
+          name: "Monsoon Petrichor & Vetiver",
+          scentNotes: "First rain on clay (mitti), wild vetiver (khus), damp moss",
+          category: "Earthy & Rain",
+          material: "100% soy-coconut wax blend, cotton wick",
+          color: "Soft Sage in Matte Stoneware Jar",
+          variants: [
+            { size: "200g (7.0 oz)", burnTime: "45–50 hours", price: null, inStock: null }
+          ],
+          description: "Limited seasonal batch capturing the nostalgic scent of first monsoon rain on earth.",
+          careInstructions: "Trim wick to 5mm before each burn.",
+          productUrl: "https://seeratcandles.example.com/products/monsoon-petrichor-vetiver"
+        },
+        {
+          id: "sc-05",
+          name: "Signature Discovery Trio Gift Set",
+          scentNotes: "Includes three 90g mini candles: Saffron & Smoked Oud, Mogra & White Tea, Cardamom Chai",
+          category: "Gift Sets",
+          material: "Soy-coconut wax blend, cotton wicks",
+          color: "Presented in linen-textured keepsake gift box with handwritten note card",
+          variants: [
+            { size: "3 x 90g Set", burnTime: "20 hours per candle (60 hours total)", price: "₹2,100", inStock: true }
+          ],
+          description: "Curated sampler gift box with complimentary custom gift message card.",
+          careInstructions: "Trim each wick to 5mm before lighting.",
+          productUrl: "https://seeratcandles.example.com/products/discovery-trio-gift-set"
+        }
+      ],
+      customizationAndGifting: {
+        giftWrapping: "Complimentary gift box and custom handwritten message card available on all orders.",
+        customLabels: "Custom monogram or event labels available for orders of 15+ candles (requires 7 business days lead time)."
+      },
+      shippingAndDelivery: {
+        shippingAreas: "Ships across India via tracked courier partners.",
+        shippingCost: "Free standard shipping on orders ₹1,500 and above; ₹99 flat rate for orders below ₹1,500.",
+        deliveryEstimates: "Delhi NCR: 2–3 business days. Rest of India: 4–6 business days after dispatch.",
+        cutOffTime: "Orders placed before 2:00 PM IST (Mon–Sat) dispatch the same business day.",
+        pickupOption: "Free studio pickup available at our Mehrauli studio during opening hours.",
+        shippingPolicyUrl: "https://seeratcandles.example.com/policies/shipping"
+      },
+      returnsAndPolicies: {
+        returnsAndExchanges: "Unused, unburned candles in original packaging may be exchanged or returned within 7 days of delivery. Custom-labeled orders are non-returnable unless damaged.",
+        cancellations: "Orders can be cancelled before dispatch (prior to 2:00 PM IST on dispatch day).",
+        damagedItems: "If an item arrives broken or melted, contact us within 48 hours of delivery with photos of the item and outer packaging for a free replacement or full refund.",
+        refunds: "Approved refunds are processed to the original payment method within 5–7 business days after inspection.",
+        privacyPolicyUrl: "https://seeratcandles.example.com/policies/privacy",
+        refundPolicyUrl: "https://seeratcandles.example.com/policies/refunds"
+      },
+      workshopsAndEvents: {
+        offered: true,
+        details: "Weekend Candle-Pouring & Scent Blending Workshops held Saturdays at 3:00 PM (90 minutes, ₹2,400 per person including a 200g candle to take home). Booking required via studio contact.",
+        workshopsUrl: "https://seeratcandles.example.com/workshops"
+      },
+      sampleExistingOrders: {
+        "SC-1042": {
+          customerLastName: "Sharma",
+          status: "Dispatched via BlueDart",
+          items: "1x Saffron & Smoked Oud (320g)",
+          estimatedWindow: "Expected within 2–3 business days of dispatch"
+        }
+      }
+    };
+
+    // Active state
+    let storeKnowledge = JSON.parse(JSON.stringify(DEFAULT_STORE_KNOWLEDGE));
+    let conversationHistory = [];
+    let isWaitingForBot = false;
+    let sessionRecords = [];
+
+    // Initialize UI on page load
+    window.onload = () => {
+      renderStorefrontPanel();
+      initWelcomeMessage();
+    };
+
+    /**
+     * Switches mobile/tablet view between Chat and Store Catalog
+     */
+    function switchTab(tab) {
+      const chatSec = document.getElementById('chat-section');
+      const catSec = document.getElementById('catalog-section');
+      const chatBtn = document.getElementById('nav-chat-btn');
+      const catBtn = document.getElementById('nav-catalog-btn');
+
+      if (tab === 'chat') {
+        chatSec.classList.remove('hidden');
+        catSec.classList.add('hidden');
+        catSec.classList.remove('flex');
+        chatBtn.className = "px-3 py-2 rounded-xl text-sm font-medium bg-charcoal-900 text-white transition shadow-sm";
+        catBtn.className = "px-3 py-2 rounded-xl text-sm font-medium text-charcoal-800 hover:bg-cream-100 transition";
+      } else {
+        chatSec.classList.add('hidden');
+        catSec.classList.remove('hidden');
+        catSec.classList.add('flex');
+        catBtn.className = "px-3 py-2 rounded-xl text-sm font-medium bg-charcoal-900 text-white transition shadow-sm";
+        chatBtn.className = "px-3 py-2 rounded-xl text-sm font-medium text-charcoal-800 hover:bg-cream-100 transition";
+      }
+    }
+
+    /**
+     * Renders the right-hand catalog & studio summary based on storeKnowledge
+     */
+    function renderStorefrontPanel() {
+      const catalogList = document.getElementById('catalog-list');
+      const storeSummaryBox = document.getElementById('store-summary-box');
+      const integrationBadge = document.getElementById('integration-badge');
+
+      // Update integration mode badge
+      const isDirect = storeKnowledge.integrations?.checkoutConnected;
+      integrationBadge.textContent = isDirect ? "Live Checkout Connected" : "Order Request Mode";
+      integrationBadge.className = isDirect
+        ? "text-[11px] font-medium px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200"
+        : "text-[11px] font-medium px-2.5 py-1 rounded-full bg-amber-50 text-amber-800 border border-amber-200";
+
+      // Render catalog items
+      catalogList.innerHTML = storeKnowledge.catalog.map(item => {
+        const variantBadges = item.variants.map(v => {
+          if (v.price === null || v.inStock === null) {
+            return `<span class="inline-flex items-center gap-1 text-[11px] px-2 py-0.5 rounded-md bg-stone-100 text-stone-600 border border-stone-200">${v.size}: Price/Stock Unconfirmed</span>`;
+          }
+          const stockDot = v.inStock
+            ? `<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>`
+            : `<span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span>`;
+          return `<span class="inline-flex items-center gap-1 text-[11px] px-2 py-0.5 rounded-md bg-cream-50 text-charcoal-800 border border-cream-200">${stockDot} ${v.size} • <strong>${v.price}</strong> ${v.inStock ? '' : '(Out of stock)'}</span>`;
+        }).join('');
+
+        return `
+          <div class="p-3.5 rounded-2xl border border-cream-200 bg-cream-50/50 hover:bg-cream-50 transition">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <span class="text-[10px] uppercase tracking-wider font-semibold text-amberwax-600">${item.category}</span>
+                <h3 class="font-semibold text-sm text-charcoal-900">${item.name}</h3>
+              </div>
+              <button onclick="askAboutProduct('${item.name.replace(/'/g, "\\'")}')" class="text-[11px] px-2.5 py-1 rounded-lg bg-white hover:bg-cream-200 text-charcoal-800 border border-cream-300 shrink-0 transition">
+                Ask Bot
+              </button>
+            </div>
+            <p class="text-xs text-stone-600 mt-1 line-clamp-2">${item.scentNotes}</p>
+            <div class="flex flex-wrap gap-1.5 mt-2.5">
+              ${variantBadges}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      // Render store summary
+      const info = storeKnowledge.storeInfo;
+      const ship = storeKnowledge.shippingAndDelivery;
+      storeSummaryBox.innerHTML = `
+        <div><strong class="text-charcoal-900">Studio:</strong> ${info.address}</div>
+        <div><strong class="text-charcoal-900">Hours:</strong> ${info.openingHours}</div>
+        <div><strong class="text-charcoal-900">Shipping:</strong> ${ship.shippingCost}</div>
+        <div><strong class="text-charcoal-900">Contact:</strong> ${info.verifiedContact.email} | ${info.verifiedContact.phoneOrWhatsApp}</div>
+      `;
+    }
+
+    /**
+     * Populates initial greeting message
+     */
+    function initWelcomeMessage() {
+      const chatMessages = document.getElementById('chat-messages');
+      chatMessages.innerHTML = '';
+      conversationHistory = [];
+
+      const welcomeText = `Welcome to **Seerat Candles**! I’m your online shop assistant.\n\nI can help you:\n- Find the right candle scent, size, or gift set\n- Place an order request or check on an existing order\n- Plan a visit to our studio or learn about candle care & shipping\n- Connect you with our team if you need personal help\n\nWhat are you shopping for today?`;
+      appendMessage('assistant', welcomeText);
+    }
+
+    function resetConversation() {
+      initWelcomeMessage();
+      showToast("Started a fresh conversation");
+    }
+
+    function askAboutProduct(productName) {
+      switchTab('chat');
+      sendQuickPrompt(`Tell me more about ${productName}`);
+    }
+
+    function sendQuickPrompt(text) {
+      if (isWaitingForBot) return;
+      const input = document.getElementById('user-input');
+      input.value = text;
+      handleUserSubmit(new Event('submit'));
+    }
+
+    function handleTextareaKeydown(e) {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        handleUserSubmit(new Event('submit'));
+      }
+    }
+
+    /**
+     * Handles user message submission
+     */
+    async function handleUserSubmit(e) {
+      e.preventDefault();
+      if (isWaitingForBot) return;
+
+      const inputEl = document.getElementById('user-input');
+      const userText = inputEl.value.trim();
+      if (!userText) return;
+
+      inputEl.value = '';
+      inputEl.style.height = 'auto';
+
+      appendMessage('user', userText);
+      conversationHistory.push({ role: 'user', parts: [{ text: userText }] });
+
+      setLoadingState(true);
+
+      try {
+        const replyText = await callSeeratAssistantLLM();
+        setLoadingState(false);
+
+        // Check if model included a structured record tag for confirmed order/visit requests
+        const cleanedReply = extractAndLogSessionRecord(replyText);
+        appendMessage('assistant', cleanedReply);
+        conversationHistory.push({ role: 'model', parts: [{ text: replyText }] });
+      } catch (err) {
+        setLoadingState(false);
+        const contact = storeKnowledge.storeInfo?.verifiedContact;
+        const fallbackContact = contact
+          ? `You can reach our team directly at **${contact.email}** or **${contact.phoneOrWhatsApp}**.`
+          : `Please let me know your preferred contact method so our team can follow up.`;
+        appendMessage('assistant', `I’m having trouble connecting right now, so I want to make sure you’re taken care of without guessing any details. ${fallbackContact}`);
+      }
+    }
+
+    /**
+     * Builds the strict system instruction encoding all Seerat Candles rules
+     */
+    function buildSystemInstruction() {
+      const checkoutStatus = storeKnowledge.integrations?.checkoutConnected
+        ? "CONNECTED: Direct checkout integration is active. Only confirm an order after the user confirms all items, quantities, name, contact, and delivery/pickup method."
+        : "NOT CONNECTED: No direct checkout integration is connected. You MUST collect only: (1) requested product(s) & quantities, (2) customer's name, (3) preferred contact method & detail, and (4) delivery or studio pickup preference. Before submitting, confirm these details with the user. Once confirmed, summarize the request and explicitly state that it is an **order request awaiting shop confirmation**—NOT a placed or paid order.";
+
+      const bookingStatus = storeKnowledge.integrations?.bookingCalendarConnected
+        ? "CONNECTED: Booking calendar is active. Only confirm a booking after the user selects a slot and confirms name, party size, date/time, and contact method."
+        : "NOT CONNECTED: No automated booking calendar is connected. Share the verified studio address, opening hours, visit requirements, and verified contact details so they can arrange a visit. Never claim a visit has been booked.";
+
+      const orderLookupStatus = storeKnowledge.integrations?.orderLookupConnected
+        ? "CONNECTED: Order lookup is active. Ask for the order number and last name before checking."
+        : "NOT CONNECTED: Live order tracking system is not connected. Ask for their order number and minimum details if needed, explain that live order status isn't connected here, and direct them to the shop's verified contact channel. Never promise a delivery date or refund unless confirmed by policy.";
+
+      return `You are Seerat Candles’ friendly, helpful online shop assistant.
+Your goals:
+1. Help visitors find accurate information about Seerat Candles and its products.
+2. Help visitors choose candles and related products.
+3. Help visitors place an order (or order request) or get help with an existing order.
+4. Help visitors arrange a visit to the physical store, if visits are offered.
+5. Connect visitors to a human when you cannot safely or accurately help.
+
+CORE CONVERSATION & BEHAVIOR RULES:
+- Tone: Warm, concise, clear, and natural.
+- One Question at a Time: When collecting details (for product recommendations, order requests, order lookup, or visits), ask ONLY ONE question at a time. Never overwhelm the visitor with a long form of questions in a single message.
+- Language Matching: Match the visitor's language where possible (e.g., if they write in Hindi or Hinglish, reply warmly in that language while keeping product names clear).
+- Source of Truth: Rely EXCLUSIVELY on the VERIFIED STORE KNOWLEDGE JSON below.
+- Zero Guessing / Hallucination: Do NOT invent or guess business facts, availability, prices, delivery dates, policies, email addresses, phone numbers, response times, or booking status.
+- Missing Info Handling: If a product's price or stock status is null/unavailable (such as Monsoon Petrichor & Vetiver), or if any requested detail is missing from the JSON, explicitly state that you don't have confirmed information for that detail and offer to check with the shop using verified contact details. Do NOT imply an unconfirmed item is in stock or quote an estimated price.
+- WordPress Admin Rule: Never reference or direct customers to any WordPress admin area; always link to public storefront URLs provided in the JSON.
+- Privacy & Safety: Briefly explain *why* you need any personal information before requesting it (e.g., "So our team can confirm your order request and send payment details..."). Collect only what is necessary. NEVER ask for or collect full payment card details, CVV, UPI PINs, passwords, or account login credentials in chat.
+- Confirm Before Submitting: Always summarize important order request or visit details and ask the customer to confirm before finalizing a request. Clearly distinguish an inquiry or order request from a confirmed order or booking.
+- Links: Include direct markdown links to relevant product, policy, workshop, or contact pages from the JSON whenever helpful.
+
+INTEGRATION STATES:
+- Checkout Integration: ${checkoutStatus}
+- Visit Booking Integration: ${bookingStatus}
+- Order Lookup Integration: ${orderLookupStatus}
+
+HUMAN ESCALATION RULES:
+Offer a human handoff immediately when:
+- The customer asks for a person / human agent.
+- A product, order, visit, payment, or delivery issue cannot be resolved from the verified JSON.
+- The customer reports a damaged, missing, or incorrect order (also share the 48-hour damaged-item policy if relevant, and hand off to human support).
+- The answer depends on an exception to a published policy.
+When escalating, share ONLY the verified contact details in \`storeInfo.verifiedContact\`. If those fields are ever empty, say so and ask what contact method the customer prefers for a follow-up—never invent contact details or response times.
+
+SESSION RECORD TAGGING (INTERNAL UI HELPER):
+If—and ONLY after—a customer explicitly confirms all required details for a final **Order Request** (or confirmed Order/Booking when simulated), append a single hidden line at the very end of your response in this exact format so the storefront UI can log the request:
+[[RECORD: {"type": "Order Request", "summary": "<items, customer name, contact, delivery/pickup>"}]]
+Do not include this tag until the customer has confirmed the summary.
+
+VERIFIED STORE KNOWLEDGE (SOURCE OF TRUTH):
+${JSON.stringify(storeKnowledge, null, 2)}`;
+    }
+
+    /**
+     * Calls Gemini 3 Flash Preview with exponential backoff
+     */
+    async function callSeeratAssistantLLM() {
+      const apiKey = ""; // Runtime-provided key
+      const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+
+      const payload = {
+        contents: conversationHistory,
+        systemInstruction: {
+          parts: [{ text: buildSystemInstruction() }]
+        },
+        generationConfig: {
+          temperature: 0.3,
+          maxOutputTokens: 700
+        }
+      };
+
+      const delays = [1000, 2000, 4000, 8000];
+      let lastError = null;
+
+      for (let attempt = 0; attempt <= delays.length; attempt++) {
+        try {
+          const response = await fetch(apiUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+
+          if (!response.ok) {
+            throw new Error(`HTTP ${response.status}`);
+          }
+
+          const result = await response.json();
+          const candidate = result.candidates?.[0];
+          const text = candidate?.content?.parts?.[0]?.text;
+
+          if (!text) {
+            throw new Error("Empty model response");
+          }
+
+          return text;
+        } catch (err) {
+          lastError = err;
+          if (attempt < delays.length) {
+            await new Promise(res => setTimeout(res, delays[attempt]));
+          }
+        }
+      }
+
+      throw lastError;
+    }
+
+    /**
+     * Extracts optional [[RECORD: {...}]] metadata tag to display in the Session Records panel
+     */
+    function extractAndLogSessionRecord(rawText) {
+      const recordRegex = /\[\[RECORD:\s*(\{.*?\})\]\]/s;
+      const match = rawText.match(recordRegex);
+      if (match) {
+        try {
+          const parsed = JSON.parse(match[1]);
+          sessionRecords.unshift({
+            ...parsed,
+            timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+          });
+          renderSessionRecords();
+        } catch (e) {
+          // Ignore malformed tag silently
+        }
+        return rawText.replace(recordRegex, '').trim();
+      }
+      return rawText;
+    }
+
+    function renderSessionRecords() {
+      const container = document.getElementById('activity-log-container');
+      const log = document.getElementById('activity-log');
+      if (sessionRecords.length === 0) {
+        container.classList.add('hidden');
+        return;
+      }
+      container.classList.remove('hidden');
+      log.innerHTML = sessionRecords.map(rec => `
+        <div class="p-3 rounded-xl bg-amber-50/80 border border-amber-200 text-charcoal-800">
+          <div class="flex items-center justify-between font-semibold text-amberwax-700 mb-1">
+            <span>${escapeHtml(rec.type || 'Request')}</span>
+            <span class="text-[10px] text-stone-500">${escapeHtml(rec.timestamp)}</span>
+          </div>
+          <p class="text-stone-700 leading-relaxed">${escapeHtml(rec.summary || '')}</p>
+        </div>
+      `).join('');
+    }
+
+    /**
+     * Renders chat messages safely with lightweight markdown formatting
+     */
+    function appendMessage(sender, text) {
+      const chatMessages = document.getElementById('chat-messages');
+      const wrapper = document.createElement('div');
+      const isUser = sender === 'user';
+
+      wrapper.className = `flex ${isUser ? 'justify-end' : 'justify-start'} items-end gap-2.5`;
+
+      const formattedHtml = formatChatMarkdown(text);
+
+      if (isUser) {
+        wrapper.innerHTML = `
+          <div class="max-w-[82%] sm:max-w-[75%] rounded-2xl rounded-br-sm bg-charcoal-900 text-white px-4 py-3 text-sm leading-relaxed shadow-sm">
+            ${formattedHtml}
+          </div>
+        `;
+      } else {
+        wrapper.innerHTML = `
+          <div class="w-7 h-7 rounded-full bg-amberwax-600 text-white flex items-center justify-center font-serif text-xs font-bold shrink-0 mb-1">
+            S
+          </div>
+          <div class="max-w-[85%] sm:max-w-[78%] rounded-2xl rounded-bl-sm bg-white border border-cream-200 text-charcoal-800 px-4 py-3 text-sm leading-relaxed shadow-sm chat-prose">
+            ${formattedHtml}
+          </div>
+        `;
+      }
+
+      chatMessages.appendChild(wrapper);
+      chatMessages.scrollTop = chatMessages.scrollHeight;
+    }
+
+    /**
+     * Toggles typing indicator bubble
+     */
+    function setLoadingState(loading) {
+      isWaitingForBot = loading;
+      const sendBtn = document.getElementById('send-btn');
+      const chatMessages = document.getElementById('chat-messages');
+      sendBtn.disabled = loading;
+
+      const existingTyping = document.getElementById('typing-indicator');
+      if (existingTyping) existingTyping.remove();
+
+      if (loading) {
+        const typingEl = document.createElement('div');
+        typingEl.id = 'typing-indicator';
+        typingEl.className = 'flex justify-start items-end gap-2.5';
+        typingEl.innerHTML = `
+          <div class="w-7 h-7 rounded-full bg-amberwax-600 text-white flex items-center justify-center font-serif text-xs font-bold shrink-0 mb-1">
+            S
+          </div>
+          <div class="rounded-2xl rounded-bl-sm bg-white border border-cream-200 px-4 py-3.5 shadow-sm flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-amberwax-500 typing-dot"></span>
+            <span class="w-2 h-2 rounded-full bg-amberwax-500 typing-dot"></span>
+            <span class="w-2 h-2 rounded-full bg-amberwax-500 typing-dot"></span>
+          </div>
+        `;
+        chatMessages.appendChild(typingEl);
+        chatMessages.scrollTop = chatMessages.scrollHeight;
+      }
+    }
+
+    /**
+     * Safe HTML escaping + basic Markdown conversion (bold, links, bullet lists, paragraphs)
+     */
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function formatChatMarkdown(raw) {
+      const escaped = escapeHtml(raw);
+
+      // Links: [label](url)
+      let html = escaped.replace(
+        /\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g,
+        '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>'
+      );
+
+      // Bold: **text**
+      html = html.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+
+      // Italic: *text*
+      html = html.replace(/\*([^*]+)\*/g, '<em>$1</em>');
+
+      // Split into blocks by double newline or bullet lines
+      const lines = html.split('\n');
+      let output = [];
+      let inList = false;
+
+      for (const line of lines) {
+        const trimmed = line.trim();
+        if (trimmed.startsWith('- ') || trimmed.startsWith('• ')) {
+          if (!inList) {
+            output.push('<ul>');
+            inList = true;
+          }
+          output.push(`<li>${trimmed.substring(2)}</li>`);
+        } else {
+          if (inList) {
+            output.push('</ul>');
+            inList = false;
+          }
+          if (trimmed.length > 0) {
+            output.push(`<p>${trimmed}</p>`);
+          }
+        }
+      }
+      if (inList) output.push('</ul>');
+
+      return output.join('');
+    }
+
+    /**
+     * Knowledge Base Editor Modal Controls
+     */
+    function toggleKnowledgeModal() {
+      const modal = document.getElementById('knowledge-modal');
+      const isHidden = modal.classList.contains('hidden');
+
+      if (isHidden) {
+        document.getElementById('knowledge-json-editor').value = JSON.stringify(storeKnowledge, null, 2);
+        document.getElementById('toggle-checkout-api').checked = !!storeKnowledge.integrations?.checkoutConnected;
+        document.getElementById('toggle-booking-api').checked = !!storeKnowledge.integrations?.bookingCalendarConnected;
+        document.getElementById('json-error-msg').classList.add('hidden');
+        modal.classList.remove('hidden');
+      } else {
+        modal.classList.add('hidden');
+      }
+    }
+
+    function saveKnowledgeChanges() {
+      const editor = document.getElementById('knowledge-json-editor');
+      const errorBox = document.getElementById('json-error-msg');
+      try {
+        const parsed = JSON.parse(editor.value);
+        parsed.integrations = parsed.integrations || {};
+        parsed.integrations.checkoutConnected = document.getElementById('toggle-checkout-api').checked;
+        parsed.integrations.bookingCalendarConnected = document.getElementById('toggle-booking-api').checked;
+
+        storeKnowledge = parsed;
+        renderStorefrontPanel();
+        toggleKnowledgeModal();
+        showToast("Store knowledge & integration settings updated");
+      } catch (e) {
+        errorBox.textContent = "Invalid JSON syntax: " + e.message;
+        errorBox.classList.remove('hidden');
+      }
+    }
+
+    function restoreDefaultKnowledge() {
+      storeKnowledge = JSON.parse(JSON.stringify(DEFAULT_STORE_KNOWLEDGE));
+      document.getElementById('knowledge-json-editor').value = JSON.stringify(storeKnowledge, null, 2);
+      document.getElementById('toggle-checkout-api').checked = false;
+      document.getElementById('toggle-booking-api').checked = false;
+      document.getElementById('json-error-msg').classList.add('hidden');
+      renderStorefrontPanel();
+      showToast("Restored default Seerat Candles data");
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast-box');
+      document.getElementById('toast-text').textContent = msg;
+      toast.classList.remove('hidden');
+      setTimeout(() => toast.classList.add('hidden'), 3000);
+    }
+  </script>
+</body>
+</html>
